@@ -1,0 +1,6 @@
+{
+  "name": "RYO Anime",
+  "description": "Translucent obsidian anime streaming platform with high-speed server sources, sub/dub options, and responsive modern layout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
