@@ -268,20 +268,72 @@ function proxyUrl(embedUrl: string): string {
 }
 
 export function generateServerSources(animeId: string, episodeNum: number, isDub: boolean = false): ServerSource[] {
-  const malId = getMalId(animeId);
+  const malId  = getMalId(animeId);
   const dubStr = isDub ? 'dub' : 'sub';
   const servers: ServerSource[] = [];
 
+  // ── Tier 1: Drop-in iframes — confirmed active, no proxy needed ──────────
+
+  // 1. MegaPlay (megaplay.buzz) — AniList + MAL, sub/dub
+  //    Format: /stream/ani/{anilist_id}/{ep}/{sub|dub}
+  //    or:     /stream/mal/{mal_id}/{ep}/{sub|dub}
+  const aniId = !isNaN(parseInt(animeId)) ? animeId : (malId ? String(malId) : animeId);
+  servers.push({
+    id: 'meg-megaplay',
+    name: 'Vidstream',
+    quality: '1080p',
+    type: 'iframe',
+    url: malId
+      ? `https://megaplay.buzz/stream/mal/${malId}/${episodeNum}/${dubStr}`
+      : `https://megaplay.buzz/stream/ani/${aniId}/${episodeNum}/${dubStr}`,
+    isSub: !isDub, isDub, priority: 1,
+  });
+
+  // 2. VidPlus (vidplus.to) — AniList ID, sub/dub
+  //    Format: /embed/anime/{anilist_id}/{ep}?dub={true|false}
+  servers.push({
+    id: 'vidplus',
+    name: 'HD',
+    quality: '1080p HD',
+    type: 'iframe',
+    url: `https://player.vidplus.to/embed/anime/${aniId}/${episodeNum}?dub=${isDub}`,
+    isSub: !isDub, isDub, priority: 2,
+  });
+
+  // 3. MegaPlay backup with AniList ID explicitly
   if (malId) {
-    servers.push({ id: 'kiwi-neko',     name: 'Kiwi',  quality: '1080p', type: 'iframe', url: proxyUrl(`https://vidlink.pro/anime/${malId}/${episodeNum}/${dubStr}`),                  isSub: !isDub, isDub, priority: 1 });
-    servers.push({ id: 'meg-megaplay',  name: 'Meg',   quality: '1080p', type: 'iframe', url: proxyUrl(`https://www.2embed.skin/embedanime/${malId}/${episodeNum}`),                   isSub: !isDub, isDub, priority: 2 });
-    servers.push({ id: 'ryu-embedsu',   name: 'Ryu',   quality: '1080p', type: 'iframe', url: proxyUrl(`https://embed.su/embed/anime/${malId}/${episodeNum}`),                        isSub: !isDub, isDub, priority: 3 });
-    servers.push({ id: 'light-kotocdn', name: 'Light', quality: '1080p', type: 'iframe', url: proxyUrl(`https://player.smashy.stream/anime/${malId}?s=1&e=${episodeNum}`),            isSub: !isDub, isDub, priority: 4 });
-    servers.push({ id: 'near-vidsrc',   name: 'Near',  quality: '1080p', type: 'iframe', url: proxyUrl(`https://vidsrc.me/embed/anime?myid=${malId}&season=1&episode=${episodeNum}`), isSub: !isDub, isDub, priority: 5 });
-    servers.push({ id: 'misa-2anime',   name: 'Misa',  quality: '720p',  type: 'iframe', url: proxyUrl(`https://animegg.org/embed/${malId}/${episodeNum}`),                           isSub: !isDub, isDub, priority: 6 });
-    servers.push({ id: 'raye-anify',    name: 'Raye',  quality: '720p',  type: 'iframe', url: proxyUrl(`https://anilink.cc/embed/anime/${malId}/${episodeNum}`),                      isSub: !isDub, isDub, priority: 7 });
-  } else {
-    servers.push({ id: 'fallback',      name: 'Kiwi',  quality: '1080p', type: 'iframe', url: proxyUrl(`https://vidlink.pro/anime/${animeId}/${episodeNum}/${dubStr}`),               isSub: !isDub, isDub, priority: 1 });
+    servers.push({
+      id: 'meg-anilist',
+      name: 'Vidstream 2',
+      quality: '1080p',
+      type: 'iframe',
+      url: `https://megaplay.buzz/stream/ani/${aniId}/${episodeNum}/${dubStr}`,
+      isSub: !isDub, isDub, priority: 3,
+    });
+  }
+
+  // 4. embed.su — MAL ID
+  if (malId) {
+    servers.push({
+      id: 'ryu-embedsu',
+      name: 'HD 2',
+      quality: '1080p',
+      type: 'iframe',
+      url: `https://embed.su/embed/anime/${malId}/${episodeNum}`,
+      isSub: !isDub, isDub, priority: 4,
+    });
+  }
+
+  // 5. 2embed — MAL ID
+  if (malId) {
+    servers.push({
+      id: 'meg-2embed',
+      name: 'Vidstream 3',
+      quality: '1080p',
+      type: 'iframe',
+      url: `https://www.2embed.skin/embedanime/${malId}/${episodeNum}`,
+      isSub: !isDub, isDub, priority: 5,
+    });
   }
 
   return servers;
